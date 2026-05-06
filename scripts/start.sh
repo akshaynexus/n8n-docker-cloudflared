@@ -80,11 +80,30 @@ mv "$tmp_env" "$ENV_FILE"
 
 docker compose up -d --build --force-recreate n8n
 
-cat <<EOF
-n8n is running.
+lan_ip=""
+if command -v hostname >/dev/null 2>&1; then
+  lan_ip="$(hostname -I 2>/dev/null | awk '{print $1}')" || true
+fi
+if [[ -z "$lan_ip" ]] && command -v ip >/dev/null 2>&1; then
+  lan_ip="$(ip route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit }}')" || true
+fi
 
+echo "n8n is running."
+echo
+cat <<EOF
 Local URL:
   http://localhost:5678/
+EOF
+
+if [[ -n "$lan_ip" ]]; then
+  cat <<EOF
+
+LAN URL:
+  http://$lan_ip:5678/
+EOF
+fi
+
+cat <<EOF
 
 Cloudflare URL:
   $tunnel_url
